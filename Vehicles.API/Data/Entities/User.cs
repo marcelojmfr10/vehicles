@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Vehicles.Common.Enums;
 
 namespace Vehicles.API.Data.Entities
@@ -49,5 +50,15 @@ namespace Vehicles.API.Data.Entities
 
         [Display(Name = "# Vehículos")]
         public int VehiclesCount => Vehicles == null ? 0 : Vehicles.Count;
+
+        // No exponer datos sensibles de Identity en las respuestas JSON de la API
+        [JsonIgnore]
+        public override string PasswordHash { get => base.PasswordHash; set => base.PasswordHash = value; }
+
+        [JsonIgnore]
+        public override string SecurityStamp { get => base.SecurityStamp; set => base.SecurityStamp = value; }
+
+        [JsonIgnore]
+        public override string ConcurrencyStamp { get => base.ConcurrencyStamp; set => base.ConcurrencyStamp = value; }
     }
 }

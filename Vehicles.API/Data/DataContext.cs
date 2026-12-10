@@ -28,6 +28,15 @@ namespace Vehicles.API.Data
             modelBuilder.Entity<Procedure>().HasIndex(x => x.Description).IsUnique();
             modelBuilder.Entity<Vehicle>().HasIndex(x => x.Plaque).IsUnique();
             modelBuilder.Entity<VehicleType>().HasIndex(x => x.Description).IsUnique();
+
+            // Mantener el esquema existente: Histories.UserId es opcional y sin cascada.
+            // (EF Core 9 interpreta [Required] en la navegación como FK obligatoria con cascada,
+            // lo que en SQL Server crea múltiples rutas de cascada Users -> Vehicles -> Histories.)
+            modelBuilder.Entity<History>()
+                .HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey("UserId")
+                .IsRequired(false);
         }
     }
 }
