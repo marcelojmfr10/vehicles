@@ -1,4 +1,5 @@
 ﻿using MailKit.Net.Smtp;
+using MailKit.Security;
 using Microsoft.Extensions.Configuration;
 using MimeKit;
 using System;
@@ -26,8 +27,8 @@ namespace Vehicles.API.Helpers.Implementations
                 string password = _configuration["Mail:Password"];
 
                 MimeMessage message = new MimeMessage();
-                message.From.Add(new MailboxAddress(from));
-                message.To.Add(new MailboxAddress(to));
+                message.From.Add(MailboxAddress.Parse(from));
+                message.To.Add(MailboxAddress.Parse(to));
                 message.Subject = subject;
                 BodyBuilder bodyBuilder = new BodyBuilder
                 {
@@ -37,7 +38,7 @@ namespace Vehicles.API.Helpers.Implementations
 
                 using (SmtpClient client = new SmtpClient())
                 {
-                    client.Connect(smtp, int.Parse(port), false);
+                    client.Connect(smtp, int.Parse(port), SecureSocketOptions.StartTls);
                     client.Authenticate(from, password);
                     client.Send(message);
                     client.Disconnect(true);

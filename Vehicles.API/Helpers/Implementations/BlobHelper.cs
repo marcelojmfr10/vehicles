@@ -1,7 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+using Azure.Storage.Blobs;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
-using Microsoft.WindowsAzure.Storage;
-using Microsoft.WindowsAzure.Storage.Blob;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -11,50 +10,44 @@ namespace Vehicles.API.Helpers.Implementations
 {
     public class BlobHelper : IBlobHelper
     {
-        private readonly CloudBlobClient _blobClient;
+        private readonly BlobServiceClient _blobServiceClient;
 
         public BlobHelper(IConfiguration configuration)
         {
             string keys = configuration["Blob:ConnectionString"];
-            CloudStorageAccount storageAccount = CloudStorageAccount.Parse(keys);
-            _blobClient = storageAccount.CreateCloudBlobClient();
+            _blobServiceClient = new BlobServiceClient(keys);
         }
 
         public async Task<Guid> UploadBlobAsync(byte[] file, string containerName)
         {
-            MemoryStream stream = new MemoryStream(file);
-            Guid name = Guid.NewGuid();
-            CloudBlobContainer container = _blobClient.GetContainerReference(containerName);
-            CloudBlockBlob blockBlob = container.GetBlockBlobReference($"{name}");
-            await blockBlob.UploadFromStreamAsync(stream);
-            return name;
+            using MemoryStream stream = new MemoryStream(file);
+            return await UploadStreamAsync(stream, containerName);
         }
 
         public async Task<Guid> UploadBlobAsync(IFormFile file, string containerName)
         {
-            Stream stream = file.OpenReadStream();
-            Guid name = Guid.NewGuid();
-            CloudBlobContainer container = _blobClient.GetContainerReference(containerName);
-            CloudBlockBlob blockBlob = container.GetBlockBlobReference($"{name}");
-            await blockBlob.UploadFromStreamAsync(stream);
-            return name;
+            using Stream stream = file.OpenReadStream();
+            return await UploadStreamAsync(stream, containerName);
         }
 
         public async Task<Guid> UploadBlobAsync(string image, string containerName)
         {
-            Stream stream = File.OpenRead(image);
-            Guid name = Guid.NewGuid();
-            CloudBlobContainer container = _blobClient.GetContainerReference(containerName);
-            CloudBlockBlob blockBlob = container.GetBlockBlobReference($"{name}");
-            await blockBlob.UploadFromStreamAsync(stream);
-            return name;
+            using Stream stream = File.OpenRead(image);
+            return await UploadStreamAsync(stream, containerName);
         }
 
         public async Task DeleteBlobAsync(Guid id, string containerName)
         {
-            CloudBlobContainer container = _blobClient.GetContainerReference(containerName);
-            CloudBlockBlob blockBlob = container.GetBlockBlobReference($"{id}");
-            await blockBlob.DeleteAsync();
+            BlobContainerClient container = _blobServiceClient.GetBlobContainerClient(containerName);
+            await container.DeleteBlobAsync($"{id}");
+        }
+
+        private async Task<Guid> UploadStreamAsync(Stream stream, string containerName)
+        {
+            Guid name = Guid.NewGuid();
+            BlobContainerClient container = _blobServiceClient.GetBlobContainerClient(containerName);
+            await container.UploadBlobAsync($"{name}", stream);
+            return name;
         }
     }
 }

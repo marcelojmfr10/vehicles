@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,8 +22,8 @@ namespace Vehicles.API.Data
 
         public async Task SeedAsync()
         {
-            // asegurarse que la bd exista
-            await _context.Database.EnsureCreatedAsync();
+            // asegurarse que la bd exista y tenga las migraciones aplicadas
+            await _context.Database.MigrateAsync();
             // garantizar que existan los tipos de vehículos
             await CheckVehicleTypeAsync();
             // garantizar que existan las marcas
